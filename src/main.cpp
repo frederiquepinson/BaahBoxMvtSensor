@@ -7,6 +7,9 @@
 #include <BLE2902.h>
 #include <Adafruit_ST7789.h>
 #include <string.h>
+#include <Adafruit_ADS7830.h>
+
+Adafruit_ADS7830 ad7830;
 
 #define BUTTON_PIN 1
 
@@ -91,8 +94,12 @@ void setup()
 {
   Serial.begin(115200);
   while (!Serial)
-    delay(10); // will pause Zero, Leonardo, etc until serial console opens
-
+    delay(10); 
+    // will pause Zero, Leonardo, etc until serial console opens
+  if (!ad7830.begin()) {
+      Serial.println("Failed to initialize ADS7830!");
+      while (1);
+  }
   display.init(135, 240); // Init ST7789 240x135
   display.setRotation(3);
   pinMode(BUTTON_PIN, INPUT_PULLDOWN);
@@ -332,6 +339,14 @@ void loop()
   // Si calibration terminée, détecter la position
   if (calibrationDone)
   {
+    for (uint8_t ch = 0; ch <= 7; ch++) {
+      uint8_t value = ad7830.readADCsingle(ch);
+      Serial.print(value);
+      if (ch < 7) {
+        Serial.print(",\t");
+      }
+    }
+    Serial.println();
     if (bno08x.getSensorEvent(&sensorValue))
     {
       quaternionToEulerRV(&sensorValue.un.arvrStabilizedRV, &ypr, true);
